@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2711%27 fill=%27%233fae6a%27/%3E%3Cellipse cx=%2716%27 cy=%2718%27 rx=%2715%27 ry=%274%27 fill=%27none%27 stroke=%27%23ffe9a8%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<title>VOID CARTOGRAPHER — a space exploration game</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #04060f; height: 100%; overflow: hidden; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+          background: radial-gradient(1200px 700px at 50% 40%, #0b1230 0%, #04060f 70%); }
+  canvas { display: block; width: min(100vw, 177.78vh); height: min(56.25vw, 100vh);
+           box-shadow: 0 0 60px rgba(60, 110, 255, .25); touch-action: none; cursor: crosshair; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="1280" height="720"></canvas></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
