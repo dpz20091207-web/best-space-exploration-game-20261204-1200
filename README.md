@@ -2,7 +2,7 @@
 
 ![make.fun bounty](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)
 ![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/dpz20091207-web/best-space-exploration-game-20261204-1200/rank.svg)
-![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/reward.svg)
+![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/dpz20091207-web/best-space-exploration-game-20261204-1200/reward.svg)
 
 A space exploration game built for the [make.fun](https://make.fun/bounty/best-space-exploration-game-20261204-1200) bounty "Make the best space exploration game".
 
