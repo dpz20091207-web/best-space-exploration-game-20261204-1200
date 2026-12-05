@@ -111,16 +111,18 @@ function drawPlanet(ctx, p, cam, time) {
     ctx.fillStyle = 'rgba(10,14,30,0.45)';
     ctx.beginPath(); ctx.arc(mx + 3, my + 2, 6 + i * 3, 0, 7); ctx.fill();
   }
-  // label
-  ctx.font = '600 15px "Segoe UI", system-ui, sans-serif';
+  // atmosphere rim light on the day side
+  ctx.strokeStyle = p.type.sky + 'cc'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, p.r - 1, Math.PI * 0.72, Math.PI * 1.62); ctx.stroke();
+  // label on a dark pill so it reads at thumbnail size
+  ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  if (p.scanned) {
-    ctx.fillStyle = 'rgba(190,230,255,0.95)';
-    ctx.fillText(`${p.name} · ${p.type.kind}${p.landed ? ' ✓' : ''}`, x, y + p.r + 24);
-  } else {
-    ctx.fillStyle = 'rgba(255,233,168,0.9)';
-    ctx.fillText('? uncharted world', x, y + p.r + 24);
-  }
+  const label = p.scanned ? `${p.name} · ${p.type.kind}${p.landed ? ' ✓' : ''}` : '? uncharted world';
+  const lw = ctx.measureText(label).width + 22;
+  ctx.fillStyle = 'rgba(5,10,28,0.72)';
+  ctx.beginPath(); ctx.roundRect(x - lw / 2, y + p.r + 10, lw, 25, 12); ctx.fill();
+  ctx.fillStyle = p.scanned ? 'rgba(205,238,255,0.98)' : 'rgba(255,233,168,0.95)';
+  ctx.fillText(label, x, y + p.r + 28);
 }
 
 function drawStation(ctx, st, cam, time) {
@@ -257,11 +259,14 @@ function drawShip(ctx, G, cam) {
   // velocity vector: drift you can see
   const speed = Math.hypot(s.vx, s.vy);
   if (speed > 40) {
-    ctx.strokeStyle = 'rgba(140,210,255,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = 'rgba(150,220,255,0.65)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 6]);
     ctx.beginPath(); ctx.moveTo(x, y);
     ctx.lineTo(x + s.vx * 0.55, y + s.vy * 0.55); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '700 13px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(180,228,255,0.95)';
+    ctx.fillText(`VEL ${Math.round(speed)}`, x + s.vx * 0.55 + 8, y + s.vy * 0.55);
   }
-  ctx.save(); ctx.translate(x, y); ctx.rotate(s.angle); ctx.scale(1.4, 1.4);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(s.angle); ctx.scale(1.7, 1.7);
   if (s.thrust > 0.05) {
     const flame = 26 + s.thrust * 30 + Math.random() * 10;
     const g = ctx.createLinearGradient(-18, 0, -18 - flame, 0);
@@ -301,18 +306,30 @@ export function drawWorld(ctx, G) {
   for (const n of sec.nebulae) {
     const x = n.x - cam.x * 0.55, y = n.y - cam.y * 0.55;
     if (x < -n.r || x > VIEW_W + n.r || y < -n.r || y > VIEW_H + n.r) continue;
-    const g = ctx.createRadialGradient(x, y, 10, x, y, n.r);
-    g.addColorStop(0, `hsla(${n.hue}, 75%, 45%, 0.16)`);
-    g.addColorStop(1, `hsla(${n.hue}, 75%, 45%, 0)`);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, n.r, 0, 7); ctx.fill();
+    for (let k = 0; k < 4; k++) {
+      const ox = Math.sin(n.hue + k * 2.1) * n.r * 0.34, oy = Math.cos(n.hue * 1.3 + k * 1.7) * n.r * 0.22;
+      const rr = n.r * (0.55 + k * 0.16);
+      const g = ctx.createRadialGradient(x + ox, y + oy, 10, x + ox, y + oy, rr);
+      g.addColorStop(0, `hsla(${n.hue + k * 14}, 80%, 48%, 0.15)`);
+      g.addColorStop(1, `hsla(${n.hue + k * 14}, 80%, 48%, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x + ox, y + oy, rr, 0, 7); ctx.fill();
+    }
   }
   for (const st of sec.stars) {
     const x = ((st.x - cam.x * st.depth) % (VIEW_W + 40) + VIEW_W + 40) % (VIEW_W + 40) - 20;
     const y = ((st.y - cam.y * st.depth) % (VIEW_H + 40) + VIEW_H + 40) % (VIEW_H + 40) - 20;
     const tw = 0.55 + 0.45 * Math.sin(G.time * 1.7 + st.tw);
-    ctx.fillStyle = `rgba(225,238,255,${0.35 + tw * 0.6})`;
+    const tint = st.tw > 4.6 ? '255,226,180' : st.tw > 2.4 ? '190,225,255' : '225,238,255';
+    ctx.fillStyle = `rgba(${tint},${0.4 + tw * 0.6})`;
     ctx.beginPath(); ctx.arc(x, y, st.r, 0, 7); ctx.fill();
+    if (st.r > 1.8) {
+      ctx.strokeStyle = `rgba(${tint},${0.35 * tw})`; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y);
+      ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7);
+      ctx.stroke();
+    }
   }
   // sector boundary
   ctx.strokeStyle = 'rgba(110,160,255,0.18)'; ctx.lineWidth = 2; ctx.setLineDash([10, 12]);
@@ -338,6 +355,28 @@ export function drawWorld(ctx, G) {
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
     ctx.beginPath(); ctx.arc(-rock.r * 0.25, -rock.r * 0.25, rock.r * 0.32, 0, 7); ctx.fill();
     ctx.restore();
+  }
+  // plotted route to the nearest uncharted world: distance vs fuel is the decision
+  if (G.mode === 'play') {
+    const un = sec.planets.filter((q) => !q.scanned)
+      .sort((a, b) => Math.hypot(a.x - G.ship.x, a.y - G.ship.y) - Math.hypot(b.x - G.ship.x, b.y - G.ship.y))[0];
+    if (un) {
+      const sx = G.ship.x - cam.x, sy = G.ship.y - cam.y;
+      const ux = un.x - cam.x, uy = un.y - cam.y;
+      const dist = Math.hypot(un.x - G.ship.x, un.y - G.ship.y);
+      ctx.strokeStyle = 'rgba(255,217,138,0.55)'; ctx.lineWidth = 2;
+      ctx.setLineDash([3, 9]); ctx.lineDashOffset = -G.time * 22;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ux, uy); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,217,138,0.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(ux, uy, un.r + 14, 0, 7); ctx.stroke();
+      const mx = clamp(sx + (ux - sx) * 0.38, 110, VIEW_W - 110), my = clamp(sy + (uy - sy) * 0.38 - 48, 130, VIEW_H - 110);
+      ctx.font = '700 14px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center';
+      const txt = `NEXT ? · ${Math.round(dist)}u · ≈${Math.max(1, Math.round(dist / 260))} fuel`;
+      const tw2 = ctx.measureText(txt).width + 20;
+      ctx.fillStyle = 'rgba(5,10,28,0.75)';
+      ctx.beginPath(); ctx.roundRect(mx - tw2 / 2, my - 16, tw2, 24, 12); ctx.fill();
+      ctx.fillStyle = '#ffd98a'; ctx.fillText(txt, mx, my + 1);
+    }
   }
   // scan beam + progress ring
   if (G.scan && G.scan.p > 0) {

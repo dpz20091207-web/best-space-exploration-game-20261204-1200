@@ -34,20 +34,24 @@ export function drawHud(ctx, G) {
       'FUEL', `${Math.ceil(G.fuel)} / ${G.maxFuel}`);
   bar(ctx, 36, 116, 272, G.hull / G.maxHull, G.hull < 30 ? '#ff7a5e' : '#7dffb0',
       'HULL', `${Math.ceil(G.hull)} / ${G.maxHull}`);
-  ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#ffe9a8';
+  ctx.font = `800 14.5px ${FONT}`; ctx.fillStyle = '#ffe9a8';
   ctx.fillText(`◈ ${G.credits} credits`, 36, 152);
   ctx.fillStyle = '#9fe8ff';
-  ctx.fillText(`▦ ${G.data} data`, 158, 152);
+  ctx.fillText(`▦ ${G.data} data`, 148, 152);
   ctx.fillStyle = '#ffc8e8';
-  ctx.fillText(`◆ ${G.samples} samples`, 230, 152);
+  ctx.fillText(`◆ ${G.samples} samples`, 224, 152);
   // objective banner
-  panel(ctx, 396, 16, 488, 76);
+  panel(ctx, 396, 16, 488, 86);
   ctx.font = `700 13px ${FONT}`; ctx.fillStyle = 'rgba(160,205,255,0.95)'; ctx.textAlign = 'center';
   ctx.fillText('EXPEDITION OBJECTIVE', 640, 38);
   ctx.font = `700 17px ${FONT}`; ctx.fillStyle = '#ffffff';
   ctx.fillText(G.objective, 640, 60);
   ctx.font = `600 13px ${FONT}`; ctx.fillStyle = 'rgba(200,224,255,0.85)';
-  ctx.fillText(`Worlds charted: ${G.charted} / 14${G.coreScanned ? ' · Pale Core ✓' : ''}`, 640, 84);
+  ctx.fillText(`Worlds charted: ${G.charted} / 14${G.coreScanned ? ' · Pale Core ✓' : ''}`, 640, 80);
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = i < G.charted ? '#7dffd0' : 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.arc(640 - 13 * 11 + i * 22, 90, 4.5, 0, 7); ctx.fill();
+  }
   drawMinimap(ctx, G);
   // expedition log, bottom-left
   panel(ctx, 18, 540, 430, 162);
@@ -55,8 +59,10 @@ export function drawHud(ctx, G) {
   ctx.fillText('EXPEDITION LOG', 36, 564);
   ctx.font = `500 14.5px ${FONT}`;
   G.log.slice(0, 5).forEach((line, i) => {
-    ctx.fillStyle = i === 0 ? '#ffffff' : `rgba(190,215,245,${0.85 - i * 0.14})`;
-    ctx.fillText(line.length > 58 ? line.slice(0, 57) + '…' : line, 36, 590 + i * 22);
+    ctx.fillStyle = i === 0 ? '#7dffd0' : 'rgba(125,255,208,0.35)';
+    ctx.fillRect(36, 578 + i * 22, 4, 15);
+    ctx.fillStyle = i === 0 ? '#ffffff' : `rgba(198,222,248,${0.92 - i * 0.13})`;
+    ctx.fillText(line.length > 56 ? line.slice(0, 55) + '…' : line, 50, 590 + i * 22);
   });
   // controls hint, bottom-right
   ctx.font = `600 13.5px ${FONT}`; ctx.textAlign = 'right';
@@ -128,10 +134,24 @@ function drawMinimap(ctx, G) {
   ctx.fillText(`CHART — ${G.sector.name.toUpperCase()}`, x + 12, y + 20);
   const mx = (wx) => x + 10 + wx / 5400 * (w - 20);
   const my = (wy) => y + 28 + wy / 3800 * (h - 38);
-  for (const p of G.sector.planets) {
-    ctx.fillStyle = p.scanned ? p.type.land : 'rgba(255,233,168,0.75)';
-    ctx.beginPath(); ctx.arc(mx(p.x), my(p.y), p.scanned ? 5 : 3.5, 0, 7); ctx.fill();
+  const un = G.sector.planets.filter((q) => !q.scanned)
+    .sort((a, b) => Math.hypot(a.x - G.ship.x, a.y - G.ship.y) - Math.hypot(b.x - G.ship.x, b.y - G.ship.y))[0];
+  if (un) {
+    ctx.strokeStyle = 'rgba(255,217,138,0.7)'; ctx.lineWidth = 1.8; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(mx(G.ship.x), my(G.ship.y)); ctx.lineTo(mx(un.x), my(un.y)); ctx.stroke();
+    ctx.setLineDash([]);
   }
+  for (const p of G.sector.planets) {
+    ctx.fillStyle = p.scanned ? p.type.land : 'rgba(255,233,168,0.9)';
+    ctx.beginPath(); ctx.arc(mx(p.x), my(p.y), p.scanned ? 6 : 4.5, 0, 7); ctx.fill();
+    if (!p.scanned) {
+      ctx.strokeStyle = 'rgba(255,217,138,0.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(mx(p.x), my(p.y), 8, 0, 7); ctx.stroke();
+    }
+  }
+  ctx.font = `700 10.5px ${FONT}`; ctx.fillStyle = 'rgba(190,230,255,0.95)'; ctx.textAlign = 'center';
+  ctx.fillText('STATION', mx(G.sector.station.x), my(G.sector.station.y) - 10);
+  ctx.fillText('GATE', mx(G.sector.gate.x), my(G.sector.gate.y) - 12);
   for (const a of G.sector.anomalies) {
     ctx.fillStyle = a.done ? 'rgba(150,180,205,0.6)' : '#ffd9f2';
     ctx.save(); ctx.translate(mx(a.x), my(a.y)); ctx.rotate(Math.PI / 4);
@@ -183,6 +203,8 @@ export function drawDock(ctx, G) {
   ctx.fillText(`${G.sector.station.name}`, 640, 142);
   ctx.font = `600 16px ${FONT}`; ctx.fillStyle = 'rgba(190,220,250,0.95)';
   ctx.fillText(`◈ ${G.credits} credits · ▦ ${G.data} data · ◆ ${G.samples} samples · fuel ${Math.ceil(G.fuel)}/${G.maxFuel} · hull ${Math.ceil(G.hull)}/${G.maxHull}`, 640, 172);
+  ctx.font = `600 13.5px ${FONT}`; ctx.fillStyle = 'rgba(160,205,255,0.9)';
+  ctx.fillText('Chart data buys 2◈/▦ · samples 14◈/◆ · deeper sectors pay more', 640, 196);
   const sell = G.data * 2 + G.samples * 14;
   const rows = [
     ['1', 'Sell chart data + samples', sell > 0 ? `+${sell} credits` : 'nothing to sell'],
@@ -219,6 +241,23 @@ export function drawChart(ctx, G) {
   ctx.strokeRect(x0, y0, w, h);
   const mx = (wx) => x0 + wx / 5400 * w;
   const my = (wy) => y0 + wy / 3800 * h;
+  // starfield + surveyed route constellation
+  for (let i = 0; i < 130; i++) {
+    const fx = x0 + ((i * 613) % 1000) / 1000 * w, fy = y0 + ((i * 389) % 1000) / 1000 * h;
+    ctx.fillStyle = `rgba(210,232,255,${0.25 + (i % 5) * 0.13})`;
+    ctx.beginPath(); ctx.arc(fx, fy, i % 7 === 0 ? 1.8 : 1.1, 0, 7); ctx.fill();
+  }
+  const chartedPts = G.sector.planets.filter((q) => q.scanned);
+  ctx.strokeStyle = 'rgba(125,255,208,0.4)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 5]);
+  ctx.beginPath();
+  chartedPts.forEach((q, i) => { if (i === 0) ctx.moveTo(mx(q.x), my(q.y)); else ctx.lineTo(mx(q.x), my(q.y)); });
+  ctx.stroke(); ctx.setLineDash([]);
+  // fuel range ring around the ship: how far this tank reaches
+  ctx.strokeStyle = 'rgba(255,179,122,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([7, 7]);
+  ctx.beginPath(); ctx.arc(mx(G.ship.x), my(G.ship.y), G.fuel * 13 / 5400 * w, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = `700 12px ${FONT}`; ctx.fillStyle = '#ffb37a';
+  ctx.fillText(`fuel range ≈ ${Math.round(G.fuel)}`, mx(G.ship.x), my(G.ship.y) - G.fuel * 13 / 5400 * w - 8);
   for (const p of G.sector.planets) {
     const g = ctx.createRadialGradient(mx(p.x) - 4, my(p.y) - 4, 2, mx(p.x), my(p.y), 15);
     g.addColorStop(0, p.scanned ? p.type.sky : '#8a93a8');
